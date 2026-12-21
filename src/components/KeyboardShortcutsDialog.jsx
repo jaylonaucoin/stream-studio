@@ -63,8 +63,10 @@ function KeyboardShortcutsDialog({ open, onClose }) {
       onClose={onClose}
       maxWidth="sm"
       fullWidth
-      PaperProps={{
-        sx: { borderRadius: 2 },
+      slotProps={{
+        paper: {
+          sx: { borderRadius: 2 },
+        },
       }}
     >
       <DialogTitle>
@@ -99,7 +101,7 @@ function KeyboardShortcutsDialog({ open, onClose }) {
                   <ListItem key={itemIdx} sx={{ px: 0 }}>
                     <ListItemText
                       primary={item.description}
-                      primaryTypographyProps={{ variant: 'body2' }}
+                      slotProps={{ primary: { variant: 'body2' } }}
                     />
                     <Box sx={{ display: 'flex', gap: 0.5, alignItems: 'center' }}>
                       {item.keys.map((key, keyIdx) => (

@@ -193,9 +193,11 @@ function TimeInput({
       error={error}
       helperText={helperText}
       sx={{ width: 140, ...sx }}
-      inputProps={{
-        style: { fontFamily: 'monospace' },
-        inputMode: 'numeric',
+      slotProps={{
+        htmlInput: {
+          style: { fontFamily: 'monospace' },
+          inputMode: 'numeric',
+        },
       }}
     />
   );
