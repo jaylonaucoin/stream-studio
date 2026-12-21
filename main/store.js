@@ -1,7 +1,8 @@
 /**
  * Electron store configuration
  */
-const Store = require('electron-store');
+const electronStoreModule = require('electron-store');
+const Store = electronStoreModule.default ?? electronStoreModule;
 
 const store = new Store({
   defaults: {

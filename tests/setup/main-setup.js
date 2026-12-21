@@ -6,11 +6,15 @@ import { vi } from 'vitest';
 const setupDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(setupDir, '../..');
 const electronMockPath = path.join(repoRoot, 'tests/mocks/electron-main.cjs');
+const electronStoreMockPath = path.join(repoRoot, 'tests/mocks/electron-store.cjs');
 
 const originalResolveFilename = Module._resolveFilename;
 Module._resolveFilename = function resolveFilenamePatched(request, parent, isMain, options) {
   if (request === 'electron') {
     return electronMockPath;
+  }
+  if (request === 'electron-store') {
+    return electronStoreMockPath;
   }
   return originalResolveFilename.call(this, request, parent, isMain, options);
 };
