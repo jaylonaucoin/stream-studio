@@ -46,6 +46,7 @@ describe('ConversionForm', () => {
       />
     );
     await user.click(screen.getByRole('tab', { name: /paste url/i }));
+    expect(screen.getByRole('button', { name: /paste url from clipboard/i })).toBeInTheDocument();
     const input = screen.getByRole('textbox', { name: /video or audio url input/i });
     await user.type(input, 'not-a-valid-url');
     expect(screen.getByText(/valid url|website url/i)).toBeInTheDocument();

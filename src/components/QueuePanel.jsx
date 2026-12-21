@@ -516,9 +516,11 @@ function QueuePanel({
         anchor="right"
         open={open}
         onClose={isProcessing ? undefined : onClose}
-        ModalProps={{ keepMounted: true }}
-        PaperProps={{
-          sx: { width: { xs: '100%', sm: 480 }, bgcolor: 'background.default' },
+        slotProps={{
+          root: { keepMounted: true },
+          paper: {
+            sx: { width: { xs: '100%', sm: 480 }, bgcolor: 'background.default' },
+          },
         }}
       >
         <Box sx={{ p: 2, height: '100%', display: 'flex', flexDirection: 'column' }}>

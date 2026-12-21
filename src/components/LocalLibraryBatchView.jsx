@@ -800,7 +800,7 @@ function LocalLibraryBatchView({
                   indeterminate={someSelected && !allSelected}
                   onChange={(e) => handleToggleAll(e.target.checked)}
                   disabled={!rows.length || busy}
-                  inputProps={{ 'aria-label': 'select all files' }}
+                  slotProps={{ input: { 'aria-label': 'select all files' } }}
                 />
               </TableCell>
               <TableCell>Path</TableCell>
@@ -828,7 +828,7 @@ function LocalLibraryBatchView({
                       checked={row.selected}
                       onChange={() => handleToggleRow(row.id)}
                       disabled={busy}
-                      inputProps={{ 'aria-label': `select ${row.path}` }}
+                      slotProps={{ input: { 'aria-label': `select ${row.path}` } }}
                     />
                   </TableCell>
                   <TableCell sx={{ py: 0.5, verticalAlign: 'middle' }}>
@@ -846,7 +846,7 @@ function LocalLibraryBatchView({
                       onChange={(e) => updateRowField(row.id, 'title', e.target.value)}
                       disabled={busy}
                       placeholder="Title"
-                      inputProps={{ 'aria-label': `Title for ${row.path}` }}
+                      slotProps={{ htmlInput: { 'aria-label': `Title for ${row.path}` } }}
                     />
                   </TableCell>
                   <TableCell sx={{ py: 0.5, verticalAlign: 'middle' }}>
@@ -857,7 +857,7 @@ function LocalLibraryBatchView({
                       onChange={(e) => updateRowField(row.id, 'artist', e.target.value)}
                       disabled={busy}
                       placeholder="Artist"
-                      inputProps={{ 'aria-label': `Artist for ${row.path}` }}
+                      slotProps={{ htmlInput: { 'aria-label': `Artist for ${row.path}` } }}
                     />
                   </TableCell>
                   <TableCell sx={{ py: 0.5, verticalAlign: 'middle' }}>
@@ -868,7 +868,7 @@ function LocalLibraryBatchView({
                       onChange={(e) => updateRowField(row.id, 'trackNumber', e.target.value)}
                       disabled={busy}
                       placeholder="#"
-                      inputProps={{ 'aria-label': `Track number for ${row.path}` }}
+                      slotProps={{ htmlInput: { 'aria-label': `Track number for ${row.path}` } }}
                     />
                   </TableCell>
                   <TableCell sx={{ py: 0.5, verticalAlign: 'middle' }}>

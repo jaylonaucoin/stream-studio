@@ -297,14 +297,16 @@ function YouTubeSearchPanel({
           onKeyDown={handleKeyDown}
           disabled={disabled || isConverting}
           size="small"
-          InputProps={{
-            startAdornment: (
-              <InputAdornment position="start">
-                <SearchIcon color="action" fontSize="small" />
-              </InputAdornment>
-            ),
+          slotProps={{
+            input: {
+              startAdornment: (
+                <InputAdornment position="start">
+                  <SearchIcon color="action" fontSize="small" />
+                </InputAdornment>
+              ),
+            },
+            htmlInput: { 'aria-label': 'YouTube search query' },
           }}
-          inputProps={{ 'aria-label': 'YouTube search query' }}
           sx={{ flex: '1 1 200px', minWidth: 0 }}
         />
         <Button

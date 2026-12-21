@@ -689,24 +689,26 @@ function ConversionForm({
                 ? `Supports ${SUPPORTED_SITES.slice(0, 6).join(', ')} and 1000+ more sites`
                 : '')
             }
-            InputProps={{
-              endAdornment: (
-                <InputAdornment position="end">
-                  <Tooltip title="Paste from clipboard (Ctrl+V)">
-                    <IconButton
-                      onClick={handlePaste}
-                      edge="center"
-                      disabled={isConverting || disabled}
-                      aria-label="Paste URL from clipboard"
-                    >
-                      <ContentPasteIcon />
-                    </IconButton>
-                  </Tooltip>
-                </InputAdornment>
-              ),
-            }}
-            inputProps={{
-              'aria-label': 'Video or audio URL input',
+            slotProps={{
+              input: {
+                endAdornment: (
+                  <InputAdornment position="end">
+                    <Tooltip title="Paste from clipboard (Ctrl+V)">
+                      <IconButton
+                        onClick={handlePaste}
+                        edge="center"
+                        disabled={isConverting || disabled}
+                        aria-label="Paste URL from clipboard"
+                      >
+                        <ContentPasteIcon />
+                      </IconButton>
+                    </Tooltip>
+                  </InputAdornment>
+                ),
+              },
+              htmlInput: {
+                'aria-label': 'Video or audio URL input',
+              },
             }}
             sx={{ mb: 2 }}
           />

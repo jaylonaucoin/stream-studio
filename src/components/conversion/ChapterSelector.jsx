@@ -231,7 +231,7 @@ function ChapterSelector({
                             size="small"
                             autoFocus
                             fullWidth
-                            inputProps={{ style: { fontSize: '0.875rem' } }}
+                            slotProps={{ htmlInput: { style: { fontSize: '0.875rem' } } }}
                           />
                         </Box>
                       ) : (
