@@ -1,6 +1,9 @@
 const fs = require('fs');
 const path = require('path');
 const https = require('https');
+const { execFileSync } = require('child_process');
+
+const YT_DLP_MAX_AGE_DAYS = 90;
 
 const binDir = path.join(__dirname, '..', 'bin');
 const platform = process.platform;
@@ -11,12 +14,48 @@ if (!fs.existsSync(binDir)) {
   fs.mkdirSync(binDir, { recursive: true });
 }
 
+const ALLOWED_DOWNLOAD_HOSTS = new Set([
+  'github.com',
+  'objects.githubusercontent.com',
+  'release-assets.githubusercontent.com',
+]);
+
+function assertAllowedDownloadUrl(url) {
+  let parsed;
+  try {
+    parsed = new URL(url);
+  } catch {
+    throw new Error(`Invalid download URL: ${url}`);
+  }
+  if (parsed.protocol !== 'https:' || !ALLOWED_DOWNLOAD_HOSTS.has(parsed.hostname)) {
+    throw new Error(`Refusing to download from ${parsed.hostname || url}`);
+  }
+  return parsed;
+}
+
+function assertDestInsideBinDir(dest) {
+  const resolvedDest = path.resolve(dest);
+  const resolvedBinDir = path.resolve(binDir);
+  if (resolvedDest !== resolvedBinDir && !resolvedDest.startsWith(resolvedBinDir + path.sep)) {
+    throw new Error('Refusing to write a download outside bin/');
+  }
+}
+
 // Helper function to make HTTP request
 function httpsRequest(url, options = {}) {
   return new Promise((resolve, reject) => {
-    https.get(url, options, (response) => {
+    let parsed;
+    try {
+      parsed = assertAllowedDownloadUrl(url);
+    } catch (error) {
+      reject(error);
+      return;
+    }
+
+    https.get(parsed, options, (response) => {
       if (response.statusCode === 301 || response.statusCode === 302) {
-        return httpsRequest(response.headers.location, options).then(resolve).catch(reject);
+        const nextUrl = new URL(response.headers.location, parsed).href;
+        return httpsRequest(nextUrl, options).then(resolve).catch(reject);
       }
       if (response.statusCode !== 200) {
         return reject(new Error(`HTTP ${response.statusCode}: ${response.statusMessage}`));
@@ -29,6 +68,13 @@ function httpsRequest(url, options = {}) {
 // Helper function to download file
 function downloadFile(url, dest) {
   return new Promise((resolve, reject) => {
+    try {
+      assertDestInsideBinDir(dest);
+    } catch (error) {
+      reject(error);
+      return;
+    }
+
     httpsRequest(url).then((response) => {
       const file = fs.createWriteStream(dest);
       response.pipe(file);
@@ -42,6 +88,26 @@ function downloadFile(url, dest) {
       });
     }).catch(reject);
   });
+}
+
+function readYtDlpVersion(destPath) {
+  try {
+    return execFileSync(destPath, ['--version'], { encoding: 'utf8' }).trim();
+  } catch {
+    return null;
+  }
+}
+
+function isYtDlpStale(destPath) {
+  const version = readYtDlpVersion(destPath);
+  const match = /^(\d{4})\.(\d{2})\.(\d{2})/.exec(version || '');
+  if (!match) {
+    return true;
+  }
+
+  const releasedAt = Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  const ageDays = (Date.now() - releasedAt) / (24 * 60 * 60 * 1000);
+  return ageDays > YT_DLP_MAX_AGE_DAYS;
 }
 
 async function downloadYtDlp() {
@@ -60,13 +126,14 @@ async function downloadYtDlp() {
   
   const destPath = path.join(binDir, filename);
   
-  // Skip if already exists
   if (fs.existsSync(destPath)) {
-    // Ensure executable permission on Unix
     if (platform !== 'win32') {
       fs.chmodSync(destPath, 0o755);
     }
-    return true;
+    if (!isYtDlpStale(destPath)) {
+      return true;
+    }
+    fs.unlinkSync(destPath);
   }
   
   

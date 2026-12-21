@@ -6,6 +6,7 @@ const path = require('path');
 const fs = require('fs');
 const os = require('os');
 const { getYtDlpPath, getFfmpegPath } = require('../utils/paths');
+const { spawnYtDlp } = require('../utils/js-runtime');
 const { sanitizeUrl } = require('../utils/url');
 const {
   getFormatExtension,
@@ -377,7 +378,7 @@ async function convert(url, options = {}) {
     detached: process.platform !== 'win32',
   };
 
-  currentConversionProcess = spawn(ytDlpPath, args, spawnOptions);
+  currentConversionProcess = spawnYtDlp(ytDlpPath, args, spawnOptions);
 
   let errorOutput = '';
   let playlistProgress = null;

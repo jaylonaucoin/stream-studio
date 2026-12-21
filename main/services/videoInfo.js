@@ -2,8 +2,8 @@
  * Video info service - fetches video/playlist metadata using yt-dlp
  * This module preserves the exact functionality from the original main.js
  */
-const { spawn } = require('child_process');
 const { getYtDlpPath } = require('../utils/paths');
+const { spawnYtDlp } = require('../utils/js-runtime');
 const { sanitizeUrl } = require('../utils/url');
 
 // Cache for video info to avoid redundant fetches
@@ -83,7 +83,7 @@ function fetchVideoInfoOnce(sanitizedUrl, cacheKey) {
   ];
 
   return new Promise((resolve, reject) => {
-    const infoProcess = spawn(ytDlpPath, args, {
+    const infoProcess = spawnYtDlp(ytDlpPath, args, {
       stdio: ['ignore', 'pipe', 'pipe'],
     });
 
@@ -239,7 +239,7 @@ async function getPlaylistInfo(url) {
   ];
 
   return new Promise((resolve, reject) => {
-    const playlistProcess = spawn(ytDlpPath, playlistArgs, {
+    const playlistProcess = spawnYtDlp(ytDlpPath, playlistArgs, {
       stdio: ['ignore', 'pipe', 'pipe'],
     });
 
@@ -451,7 +451,7 @@ async function getChapterInfo(url) {
   const args = ['--dump-json', '--no-playlist', '--no-warnings', sanitizedUrl];
 
   return new Promise((resolve, reject) => {
-    const process = spawn(ytDlpPath, args, {
+    const process = spawnYtDlp(ytDlpPath, args, {
       stdio: ['ignore', 'pipe', 'pipe'],
     });
 
@@ -626,7 +626,7 @@ function runSearch(searchArg) {
   const args = ['--dump-json', '--flat-playlist', '--no-warnings', '--no-playlist', searchArg];
 
   return new Promise((resolve, reject) => {
-    const searchProcess = spawn(ytDlpPath, args, {
+    const searchProcess = spawnYtDlp(ytDlpPath, args, {
       stdio: ['ignore', 'pipe', 'pipe'],
     });
 
@@ -713,7 +713,7 @@ function fetchAudioStreamUrlOnce(videoUrl, cacheKey) {
   ];
 
   return new Promise((resolve, reject) => {
-    const proc = spawn(ytDlpPath, args, {
+    const proc = spawnYtDlp(ytDlpPath, args, {
       stdio: ['ignore', 'pipe', 'pipe'],
     });
 

@@ -356,6 +356,8 @@ Access via the clock icon:
 - Ensure you have write permissions to the output folder
 - Check that the content is not private or age-restricted
 - Some sites may have DRM protection that prevents downloading
+- YouTube downloads need a current yt-dlp and a JavaScript runtime. Install [Deno](https://deno.com) 2.3+ (recommended) or Node.js 22+. Stream Studio looks for those binaries in Homebrew, `/usr/local/bin`, and `~/.deno/bin` even when the desktop app PATH is limited.
+- If you see `HTTP Error 403: Forbidden`, update yt-dlp with `npm run download-binaries`, then rebuild or restart the app.
 
 ### Playlist / Chapter / Segment Fails
 - Ensure at least one video or segment is selected
@@ -380,6 +382,8 @@ Access via the clock icon:
 ```bash
 npm run download-binaries
 ```
+
+This replaces `bin/yt-dlp` when the installed copy is missing or older than 90 days. Packaged builds ship whatever binary was in `bin/` at build time, so rebuild the app after updating.
 
 Or manually download from [yt-dlp releases](https://github.com/yt-dlp/yt-dlp/releases).
 

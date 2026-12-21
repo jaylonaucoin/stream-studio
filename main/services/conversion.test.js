@@ -57,6 +57,8 @@ patchRequireCache('./notifications', { showNotification });
 patchRequireCache('../window', { getMainWindow });
 patchRequireCache('./videoInfo', {});
 
+const resolvedJsRuntime = require.resolve('../utils/js-runtime.js');
+delete require.cache[resolvedJsRuntime];
 const resolvedConversion = require.resolve('./conversion.js');
 delete require.cache[resolvedConversion];
 
