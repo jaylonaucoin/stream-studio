@@ -6,6 +6,7 @@ const path = require('path');
 const fs = require('fs');
 const { getFfmpegPath } = require('../utils/paths');
 const { encodeMetadataValue } = require('../utils/metadata');
+const { appendItunesFfmpegMetadataArgs } = require('../utils/itunes-tags');
 
 /**
  * Resolve a binary name on PATH to an absolute path (no shell).
@@ -194,12 +195,6 @@ function buildMetadataArgs(metadata) {
     args.push('-metadata', `album_artist=${encodeMetadataValue(metadata.albumArtist)}`);
   if (metadata.genre) args.push('-metadata', `genre=${encodeMetadataValue(metadata.genre)}`);
   if (metadata.year) args.push('-metadata', `date=${encodeMetadataValue(metadata.year)}`);
-  if (metadata.trackNumber) {
-    const trackMeta = metadata.totalTracks
-      ? `${metadata.trackNumber}/${metadata.totalTracks}`
-      : metadata.trackNumber;
-    args.push('-metadata', `track=${encodeMetadataValue(trackMeta)}`);
-  }
   if (metadata.composer)
     args.push('-metadata', `composer=${encodeMetadataValue(metadata.composer)}`);
   if (metadata.publisher)
@@ -211,6 +206,7 @@ function buildMetadataArgs(metadata) {
   if (metadata.copyright)
     args.push('-metadata', `copyright=${encodeMetadataValue(metadata.copyright)}`);
   if (metadata.bpm) args.push('-metadata', `TBPM=${encodeMetadataValue(metadata.bpm)}`);
+  appendItunesFfmpegMetadataArgs(args, metadata);
 
   return args;
 }

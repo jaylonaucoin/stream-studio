@@ -6,6 +6,8 @@ import {
   Alert,
   Divider,
   FormControl,
+  FormControlLabel,
+  Checkbox,
   InputLabel,
   Select,
   MenuItem,
@@ -90,6 +92,41 @@ function ChapterMetadataForm({
         onChange={(e) => handleFieldChange('albumArtist', e.target.value)}
         margin="normal"
       />
+      <FormControlLabel
+        sx={{ mt: 1, alignItems: 'flex-start' }}
+        control={
+          <Checkbox
+            checked={Boolean(chapterMetadata.albumMetadata.compilation)}
+            onChange={(e) => {
+              const checked = e.target.checked;
+              handleFieldChange('compilation', checked);
+              if (checked && !(chapterMetadata.albumMetadata.albumArtist || '').trim()) {
+                handleFieldChange('albumArtist', 'Various Artists');
+              }
+            }}
+            slotProps={{
+              input: { 'aria-label': 'Album is a compilation of songs by various artists' },
+            }}
+          />
+        }
+        label="Album is a compilation of songs by various artists"
+      />
+      <Box sx={{ display: 'flex', gap: 2, mt: 2 }}>
+        <TextField
+          fullWidth
+          label="Disc Number"
+          value={chapterMetadata.albumMetadata.discNumber || ''}
+          onChange={(e) => handleFieldChange('discNumber', e.target.value)}
+          type="number"
+        />
+        <TextField
+          fullWidth
+          label="Total Discs"
+          value={chapterMetadata.albumMetadata.totalDiscs || ''}
+          onChange={(e) => handleFieldChange('totalDiscs', e.target.value)}
+          type="number"
+        />
+      </Box>
       <Box sx={{ display: 'flex', gap: 2, mt: 2 }}>
         <FormControl fullWidth>
           <InputLabel>Genre</InputLabel>
@@ -120,6 +157,22 @@ function ChapterMetadataForm({
         value={chapterMetadata.albumMetadata.composer}
         onChange={(e) => handleFieldChange('composer', e.target.value)}
         margin="normal"
+      />
+      <TextField
+        fullWidth
+        label="Grouping"
+        value={chapterMetadata.albumMetadata.grouping || ''}
+        onChange={(e) => handleFieldChange('grouping', e.target.value)}
+        margin="normal"
+      />
+      <TextField
+        fullWidth
+        label="Lyrics"
+        value={chapterMetadata.albumMetadata.lyrics || ''}
+        onChange={(e) => handleFieldChange('lyrics', e.target.value)}
+        margin="normal"
+        multiline
+        rows={3}
       />
       <TextField
         fullWidth

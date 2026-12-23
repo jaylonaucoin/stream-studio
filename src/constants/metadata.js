@@ -1,4 +1,15 @@
-// Default metadata state objects for MetadataEditor
+export const ITUNES_METADATA_DEFAULTS = {
+  compilation: false,
+  discNumber: '',
+  totalDiscs: '',
+  grouping: '',
+  lyrics: '',
+  sortTitle: '',
+  sortArtist: '',
+  sortAlbum: '',
+  sortAlbumArtist: '',
+  sortComposer: '',
+};
 
 export const DEFAULT_METADATA = {
   title: '',
@@ -16,6 +27,7 @@ export const DEFAULT_METADATA = {
   language: '',
   copyright: '',
   bpm: '',
+  ...ITUNES_METADATA_DEFAULTS,
 };
 
 export const DEFAULT_PLAYLIST_SHARED_METADATA = {
@@ -31,6 +43,7 @@ export const DEFAULT_PLAYLIST_SHARED_METADATA = {
   language: '',
   copyright: '',
   bpm: '',
+  ...ITUNES_METADATA_DEFAULTS,
 };
 
 export const DEFAULT_CHAPTER_METADATA = {
@@ -47,6 +60,7 @@ export const DEFAULT_CHAPTER_METADATA = {
     language: '',
     copyright: '',
     bpm: '',
+    ...ITUNES_METADATA_DEFAULTS,
   },
   chapterTitleTemplate: '{chapterTitle}',
 };
@@ -65,6 +79,7 @@ export const DEFAULT_SEGMENT_METADATA = {
     language: '',
     copyright: '',
     bpm: '',
+    ...ITUNES_METADATA_DEFAULTS,
   },
   perSegmentMetadata: [],
 };

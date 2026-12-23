@@ -38,6 +38,29 @@ describe('MetadataFormFields', () => {
     expect(screen.getByLabelText('Language')).toBeInTheDocument();
     expect(screen.getByLabelText('BPM')).toBeInTheDocument();
     expect(screen.getByLabelText('Copyright')).toBeInTheDocument();
+    expect(screen.getByLabelText('Lyrics')).toBeInTheDocument();
+    expect(screen.getByLabelText('Grouping')).toBeInTheDocument();
+    expect(screen.getByLabelText('Disc Number')).toBeInTheDocument();
+    expect(
+      screen.getByRole('checkbox', {
+        name: /compilation of songs by various artists/i,
+      })
+    ).toBeInTheDocument();
+  });
+
+  it('fills Various Artists when compilation is checked and album artist is empty', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    renderWithMui(
+      <MetadataFormFields metadata={{ ...baseMetadata, albumArtist: '' }} onChange={onChange} />
+    );
+
+    await user.click(
+      screen.getByRole('checkbox', { name: /compilation of songs by various artists/i })
+    );
+
+    expect(onChange).toHaveBeenCalledWith('compilation', true);
+    expect(onChange).toHaveBeenCalledWith('albumArtist', 'Various Artists');
   });
 
   it('fires onChange callback when a field is edited', async () => {
@@ -60,7 +83,9 @@ describe('MetadataFormFields', () => {
 
     expect(screen.getByLabelText('Title')).toBeInTheDocument();
     expect(screen.getByLabelText('Album')).toBeInTheDocument();
+    expect(screen.getByLabelText('Disc Number')).toBeInTheDocument();
     expect(screen.queryByLabelText('Composer')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Lyrics')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Publisher')).not.toBeInTheDocument();
   });
 
@@ -73,6 +98,7 @@ describe('MetadataFormFields', () => {
     expect(screen.queryByLabelText('Album')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Composer')).toBeInTheDocument();
     expect(screen.getByLabelText('Publisher')).toBeInTheDocument();
+    expect(screen.getByLabelText('Lyrics')).toBeInTheDocument();
   });
 
   it('has no accessibility violations', async () => {

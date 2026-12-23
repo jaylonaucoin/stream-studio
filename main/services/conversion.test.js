@@ -234,6 +234,14 @@ describe('convert', () => {
   it('sends playlist progress for playlist mode', async () => {
     const fake = createFakeChildProcess();
     spawnMock.mockReturnValue(fake.process);
+    fs.readdirSync.mockImplementation((dir, opts) => {
+      if (opts?.withFileTypes) {
+        return [{ name: 'My Playlist', isDirectory: () => true }];
+      }
+      if (String(dir).includes('My Playlist')) return ['Track 1.mp3'];
+      return ['My Video.temp.mp3'];
+    });
+    vi.spyOn(fs, 'statSync').mockReturnValue({ mtime: new Date(), mtimeMs: Date.now() });
 
     const promise = convert(validUrl, { ...baseOpts, playlistMode: 'full' });
     await tick();
@@ -241,12 +249,57 @@ describe('convert', () => {
     fake.emitStdout('[download]  50.0% of 10.00MiB\n');
     fake.emitClose(0);
 
-    await promise;
+    const result = await promise;
+    expect(result.isPlaylist).toBe(true);
     const progressCalls = mockSend.mock.calls.filter(
       ([channel]) => channel === 'conversion-progress'
     );
     const hasPlaylistProgress = progressCalls.some(([, data]) => data.type === 'playlist-progress');
     expect(hasPlaylistProgress).toBe(true);
+  });
+
+  it('applies bulk playlist metadata including compilation tags', async () => {
+    const fake = createFakeChildProcess();
+    spawnMock.mockReturnValue(fake.process);
+    fs.readdirSync.mockImplementation((dir, opts) => {
+      if (opts?.withFileTypes) {
+        return [{ name: 'Hits', isDirectory: () => true }];
+      }
+      if (String(dir).includes('Hits')) return ['Song A.mp3', 'Song B.mp3'];
+      return [];
+    });
+    vi.spyOn(fs, 'statSync').mockImplementation((p) => ({
+      mtime: new Date(String(p).includes('Song A') ? 1 : 2),
+      mtimeMs: String(p).includes('Song A') ? 1 : 2,
+    }));
+
+    const promise = convert(validUrl, {
+      ...baseOpts,
+      playlistMode: 'full',
+      customMetadata: {
+        type: 'playlist',
+        mode: 'bulk',
+        bulkMetadata: {
+          album: 'Hits',
+          albumArtist: 'Various Artists',
+          compilation: true,
+        },
+        totalTracks: 2,
+      },
+    });
+    await tick();
+    fake.emitClose(0);
+    const result = await promise;
+
+    expect(result.fileCount).toBe(2);
+    expect(applyMetadataToFile).toHaveBeenCalledTimes(2);
+    expect(applyMetadataToFile.mock.calls[0][1]).toMatchObject({
+      album: 'Hits',
+      albumArtist: 'Various Artists',
+      compilation: true,
+      trackNumber: '1',
+      totalTracks: '2',
+    });
   });
 });
 

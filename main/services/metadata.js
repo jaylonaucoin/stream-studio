@@ -11,6 +11,10 @@ const urlModule = require('url');
 const NodeID3 = require('node-id3');
 const { getFfmpegPath } = require('../utils/paths');
 const { encodeMetadataValue } = require('../utils/metadata');
+const {
+  applyItunesFieldsToId3Tags,
+  appendItunesFfmpegMetadataArgs,
+} = require('../utils/itunes-tags');
 
 /**
  * Detect MIME type from buffer signature
@@ -97,6 +101,8 @@ function applyMetadataToMp3(filePath, metadata, thumbnailBuffer) {
     bpm: metadata.bpm ? parseInt(metadata.bpm, 10) : undefined,
   };
 
+  applyItunesFieldsToId3Tags(tags, metadata);
+
   // Add thumbnail if provided
   if (thumbnailBuffer) {
     const mimeType = detectMimeType(thumbnailBuffer);
@@ -138,12 +144,6 @@ async function applyMetadataWithFfmpeg(filePath, metadata, thumbnailBuffer) {
     args.push('-metadata', `album_artist=${encodeMetadataValue(metadata.albumArtist)}`);
   if (metadata.genre) args.push('-metadata', `genre=${encodeMetadataValue(metadata.genre)}`);
   if (metadata.year) args.push('-metadata', `date=${encodeMetadataValue(metadata.year)}`);
-  if (metadata.trackNumber) {
-    const trackMeta = metadata.totalTracks
-      ? `${metadata.trackNumber}/${metadata.totalTracks}`
-      : metadata.trackNumber;
-    args.push('-metadata', `track=${encodeMetadataValue(trackMeta)}`);
-  }
   if (metadata.composer)
     args.push('-metadata', `composer=${encodeMetadataValue(metadata.composer)}`);
   if (metadata.publisher)
@@ -155,6 +155,7 @@ async function applyMetadataWithFfmpeg(filePath, metadata, thumbnailBuffer) {
   if (metadata.copyright)
     args.push('-metadata', `copyright=${encodeMetadataValue(metadata.copyright)}`);
   if (metadata.bpm) args.push('-metadata', `TBPM=${encodeMetadataValue(metadata.bpm)}`);
+  appendItunesFfmpegMetadataArgs(args, metadata);
 
   const outputPath = filePath.replace(ext, `.temp${ext}`);
 

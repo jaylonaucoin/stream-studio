@@ -72,6 +72,16 @@ export const emptySharedMetadata = () => ({
   language: 'eng',
   bpm: '',
   copyright: '',
+  compilation: false,
+  discNumber: '',
+  totalDiscs: '',
+  grouping: '',
+  lyrics: '',
+  sortTitle: '',
+  sortArtist: '',
+  sortAlbum: '',
+  sortAlbumArtist: '',
+  sortComposer: '',
 });
 
 function LocalLibraryBatchView({
@@ -133,7 +143,9 @@ function LocalLibraryBatchView({
     };
   }, []);
 
-  const selectedPaths = useMemo(() => rows.filter((r) => r.selected).map((r) => r.path), [rows]);
+  const selectedRows = useMemo(() => rows.filter((r) => r.selected), [rows]);
+  const selectedPaths = useMemo(() => selectedRows.map((r) => r.path), [selectedRows]);
+  const selectedRow = selectedRows.length === 1 ? selectedRows[0] : null;
 
   const targetPaths = useMemo(() => {
     if (applyScope === 'all') return rows.map((r) => r.path);
@@ -245,12 +257,17 @@ function LocalLibraryBatchView({
           const tagTitle = normalizeTagDisplay(m.title);
           const tagArtist = normalizeTagDisplay(m.artist);
           const tagTrack = normalizeTagDisplay(m.trackNumber);
+          const tagDisc = normalizeTagDisplay(m.discNumber);
           return {
             ...row,
             title: tagTitle !== '' ? tagTitle : fileStemFromPath(row.path),
             artist: tagArtist,
             album: m.album || '',
             trackNumber: tagTrack,
+            discNumber: tagDisc,
+            lyrics: m.lyrics || '',
+            sortTitle: m.sortTitle || '',
+            sortArtist: m.sortArtist || '',
             status: '',
             error: null,
           };
@@ -291,6 +308,10 @@ function LocalLibraryBatchView({
             artist: '',
             album: '',
             trackNumber: '',
+            discNumber: '',
+            lyrics: '',
+            sortTitle: '',
+            sortArtist: '',
             status: '',
             error: null,
           });
@@ -371,6 +392,7 @@ function LocalLibraryBatchView({
       const tagTitle = normalizeTagDisplay(m.title);
       const tagArtist = normalizeTagDisplay(m.artist);
       const tagTrack = normalizeTagDisplay(m.trackNumber);
+      const tagDisc = normalizeTagDisplay(m.discNumber);
       setRows((prev) =>
         prev.map((row) =>
           row.path === p
@@ -380,6 +402,10 @@ function LocalLibraryBatchView({
                 artist: tagArtist,
                 album: m.album || '',
                 trackNumber: tagTrack,
+                discNumber: tagDisc,
+                lyrics: m.lyrics || '',
+                sortTitle: m.sortTitle || '',
+                sortArtist: m.sortArtist || '',
               }
             : row
         )
@@ -398,6 +424,12 @@ function LocalLibraryBatchView({
         language: m.language || prev.language || 'eng',
         bpm: m.bpm || '',
         copyright: m.copyright || '',
+        compilation: Boolean(m.compilation),
+        totalDiscs: m.totalDiscs || '',
+        grouping: m.grouping || '',
+        sortAlbum: m.sortAlbum || '',
+        sortAlbumArtist: m.sortAlbumArtist || '',
+        sortComposer: m.sortComposer || '',
       }));
       if (r.pictureDataUrl) {
         setThumbnailUrl(r.pictureDataUrl);
@@ -683,8 +715,9 @@ function LocalLibraryBatchView({
     <Stack spacing={2} sx={{ mt: 2 }}>
       <Typography variant="body2" color="text.secondary">
         Add one file or many (folders expand to all supported media). Use the table for per-file{' '}
-        <strong>title</strong>, <strong>artist</strong>, and <strong>track</strong>; use the
-        sections below for shared album info and artwork. <strong>Write tags</strong> updates files
+        <strong>title</strong>, <strong>artist</strong>, <strong>track</strong>, and{' '}
+        <strong>disc</strong>; use the sections below for shared album info, compilation, and
+        artwork. Select one file to edit lyrics. <strong>Write tags</strong> updates files
         in place without re-encoding; you can optionally rename each file to its written track
         title.
         <strong>Convert</strong> writes new files to your output folder, then applies tags.
@@ -807,6 +840,7 @@ function LocalLibraryBatchView({
               <TableCell sx={{ minWidth: 120 }}>Title</TableCell>
               <TableCell sx={{ minWidth: 100 }}>Artist</TableCell>
               <TableCell sx={{ width: 88 }}>Track</TableCell>
+              <TableCell sx={{ width: 72 }}>Disc</TableCell>
               <TableCell sx={{ minWidth: 100 }}>Album</TableCell>
               <TableCell>Status</TableCell>
             </TableRow>
@@ -814,7 +848,7 @@ function LocalLibraryBatchView({
           <TableBody>
             {rows.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={7}>
+                <TableCell colSpan={8}>
                   <Typography variant="body2" color="text.secondary" align="center">
                     No files yet
                   </Typography>
@@ -872,6 +906,17 @@ function LocalLibraryBatchView({
                     />
                   </TableCell>
                   <TableCell sx={{ py: 0.5, verticalAlign: 'middle' }}>
+                    <TextField
+                      size="small"
+                      fullWidth
+                      value={row.discNumber || ''}
+                      onChange={(e) => updateRowField(row.id, 'discNumber', e.target.value)}
+                      disabled={busy}
+                      placeholder="#"
+                      slotProps={{ htmlInput: { 'aria-label': `Disc number for ${row.path}` } }}
+                    />
+                  </TableCell>
+                  <TableCell sx={{ py: 0.5, verticalAlign: 'middle' }}>
                     <Typography
                       variant="caption"
                       color="text.secondary"
@@ -910,7 +955,8 @@ function LocalLibraryBatchView({
         {selectedPaths.length > 1 && (
           <Typography variant="caption" color="text.secondary" display="block">
             Bulk edit: shared fields below apply to every target; table cells set per-file title,
-            artist, and track. Empty shared fields in merge mode leave existing tags unchanged.
+            artist, track, and disc. Empty shared fields in merge mode leave existing tags unchanged.
+            Select one file to edit lyrics and sort names.
           </Typography>
         )}
 
@@ -933,8 +979,8 @@ function LocalLibraryBatchView({
         {strategy === 'replace' && (
           <Alert severity="warning">
             Replace clears every shared tag you leave empty (album, genre, year, advanced fields) on
-            all targets. Title, artist, and track in the table still apply per file. Confirm before
-            write or convert.
+            all targets. Title, artist, track, disc, lyrics, and sort names in the table still apply
+            per file. Confirm before write or convert.
           </Alert>
         )}
 
@@ -1006,12 +1052,47 @@ function LocalLibraryBatchView({
               renderSection="advanced"
               hideTitle
               hideArtist
+              hideLyrics
+              hidePerFileSort
               showTrackNumbers={false}
               showTotalTracksOnly={false}
             />
           </AccordionDetails>
         </Accordion>
       </Stack>
+
+      {selectedRow && (
+        <Stack spacing={1.5}>
+          <Typography variant="subtitle2">Selected file lyrics &amp; sort names</Typography>
+          <Box sx={{ display: 'flex', gap: 2 }}>
+            <TextField
+              fullWidth
+              size="small"
+              label="Sort Title"
+              value={selectedRow.sortTitle || ''}
+              onChange={(e) => updateRowField(selectedRow.id, 'sortTitle', e.target.value)}
+              disabled={busy}
+            />
+            <TextField
+              fullWidth
+              size="small"
+              label="Sort Artist"
+              value={selectedRow.sortArtist || ''}
+              onChange={(e) => updateRowField(selectedRow.id, 'sortArtist', e.target.value)}
+              disabled={busy}
+            />
+          </Box>
+          <TextField
+            fullWidth
+            label="Lyrics"
+            value={selectedRow.lyrics || ''}
+            onChange={(e) => updateRowField(selectedRow.id, 'lyrics', e.target.value)}
+            disabled={busy}
+            multiline
+            rows={4}
+          />
+        </Stack>
+      )}
 
       <Box>
         <ThumbnailSection
@@ -1152,7 +1233,7 @@ function LocalLibraryBatchView({
         <DialogContent>
           <DialogContentText>
             Replace mode clears shared tags you left empty on every target file. Per-file title,
-            artist, and track from the table are still applied. Continue?
+            artist, track, disc, lyrics, and sort names from the table are still applied. Continue?
           </DialogContentText>
         </DialogContent>
         <DialogActions>

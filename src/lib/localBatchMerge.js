@@ -6,12 +6,22 @@ export function patchForStrategy(metadata, strategy) {
   if (strategy === 'replace') {
     const out = {};
     for (const [k, v] of Object.entries(metadata)) {
+      if (k === 'compilation') {
+        out[k] = v === true || v === 1 || v === '1' || v === 'true';
+        continue;
+      }
       out[k] = v ?? '';
     }
     return out;
   }
   const patch = {};
   for (const [k, v] of Object.entries(metadata)) {
+    if (k === 'compilation') {
+      if (v === true || v === 1 || v === '1' || v === 'true') {
+        patch[k] = true;
+      }
+      continue;
+    }
     if (v !== undefined && v !== null && String(v).trim() !== '') {
       patch[k] = v;
     }
@@ -24,6 +34,10 @@ export function patchSharedOnly(metadata, strategy) {
   delete rest.title;
   delete rest.artist;
   delete rest.trackNumber;
+  delete rest.lyrics;
+  delete rest.sortTitle;
+  delete rest.sortArtist;
+  delete rest.discNumber;
   return patchForStrategy(rest, strategy);
 }
 
@@ -59,15 +73,27 @@ export function buildPerFilePatchesMap(rows, targetPathSet, strategy) {
     const t = row.title != null ? String(row.title) : '';
     const a = row.artist != null ? String(row.artist) : '';
     const tr = row.trackNumber != null ? String(row.trackNumber) : '';
+    const disc = row.discNumber != null ? String(row.discNumber) : '';
+    const lyrics = row.lyrics != null ? String(row.lyrics) : '';
+    const sortTitle = row.sortTitle != null ? String(row.sortTitle) : '';
+    const sortArtist = row.sortArtist != null ? String(row.sortArtist) : '';
     const partial = {};
     if (strategy === 'merge') {
       if (t.trim()) partial.title = t;
       if (a.trim()) partial.artist = a;
       if (tr.trim()) partial.trackNumber = tr;
+      if (disc.trim()) partial.discNumber = disc;
+      if (lyrics.trim()) partial.lyrics = lyrics;
+      if (sortTitle.trim()) partial.sortTitle = sortTitle;
+      if (sortArtist.trim()) partial.sortArtist = sortArtist;
     } else {
       partial.title = t;
       partial.artist = a;
       partial.trackNumber = tr;
+      partial.discNumber = disc;
+      partial.lyrics = lyrics;
+      partial.sortTitle = sortTitle;
+      partial.sortArtist = sortArtist;
     }
     if (Object.keys(partial).length > 0) {
       map[row.path] = partial;
