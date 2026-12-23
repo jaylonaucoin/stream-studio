@@ -6,6 +6,8 @@ import {
   Alert,
   Divider,
   FormControl,
+  FormControlLabel,
+  Checkbox,
   InputLabel,
   Select,
   MenuItem,
@@ -102,6 +104,41 @@ function SegmentMetadataForm({
         onChange={(e) => handleAlbumFieldChange('albumArtist', e.target.value)}
         margin="normal"
       />
+      <FormControlLabel
+        sx={{ mt: 1, alignItems: 'flex-start' }}
+        control={
+          <Checkbox
+            checked={Boolean(segmentMetadata.albumMetadata.compilation)}
+            onChange={(e) => {
+              const checked = e.target.checked;
+              handleAlbumFieldChange('compilation', checked);
+              if (checked && !(segmentMetadata.albumMetadata.albumArtist || '').trim()) {
+                handleAlbumFieldChange('albumArtist', 'Various Artists');
+              }
+            }}
+            slotProps={{
+              input: { 'aria-label': 'Album is a compilation of songs by various artists' },
+            }}
+          />
+        }
+        label="Album is a compilation of songs by various artists"
+      />
+      <Box sx={{ display: 'flex', gap: 2, mt: 2 }}>
+        <TextField
+          fullWidth
+          label="Disc Number"
+          value={segmentMetadata.albumMetadata.discNumber || ''}
+          onChange={(e) => handleAlbumFieldChange('discNumber', e.target.value)}
+          type="number"
+        />
+        <TextField
+          fullWidth
+          label="Total Discs"
+          value={segmentMetadata.albumMetadata.totalDiscs || ''}
+          onChange={(e) => handleAlbumFieldChange('totalDiscs', e.target.value)}
+          type="number"
+        />
+      </Box>
       <Box sx={{ display: 'flex', gap: 2, mt: 2 }}>
         <FormControl fullWidth>
           <InputLabel>Genre</InputLabel>
@@ -131,6 +168,13 @@ function SegmentMetadataForm({
         label="Composer"
         value={segmentMetadata.albumMetadata.composer}
         onChange={(e) => handleAlbumFieldChange('composer', e.target.value)}
+        margin="normal"
+      />
+      <TextField
+        fullWidth
+        label="Grouping"
+        value={segmentMetadata.albumMetadata.grouping || ''}
+        onChange={(e) => handleAlbumFieldChange('grouping', e.target.value)}
         margin="normal"
       />
       <TextField
@@ -179,6 +223,16 @@ function SegmentMetadataForm({
                   />
                 )}
               </Box>
+              <TextField
+                fullWidth
+                label="Lyrics"
+                value={seg.lyrics || ''}
+                onChange={(e) => handlePerTrackChange(index, 'lyrics', e.target.value)}
+                size="small"
+                margin="normal"
+                multiline
+                rows={2}
+              />
             </Box>
           </ListItem>
         ))}

@@ -212,6 +212,39 @@ describe('applyMetadataToFile', () => {
     expect(result).toEqual({ success: true });
   });
 
+  it('writes compilation, lyrics, disc, and sort frames for MP3 files', async () => {
+    nodeId3WriteMock.mockReturnValue(true);
+
+    await applyMetadataToFile(
+      '/music/song.mp3',
+      {
+        title: 'Test',
+        compilation: true,
+        lyrics: 'Hello lyrics',
+        discNumber: '1',
+        totalDiscs: '2',
+        grouping: 'Live',
+        sortTitle: 'Test',
+        sortArtist: 'Artist',
+        sortAlbum: 'Album',
+        sortAlbumArtist: 'VA',
+        sortComposer: 'Comp',
+      },
+      null
+    );
+
+    const tags = nodeId3WriteMock.mock.calls[0][0];
+    expect(tags.TCMP).toBe('1');
+    expect(tags.unsynchronisedLyrics.text).toBe('Hello lyrics');
+    expect(tags.partOfSet).toBe('1/2');
+    expect(tags.contentGroup).toBe('Live');
+    expect(tags.titleSortOrder).toBe('Test');
+    expect(tags.performerSortOrder).toBe('Artist');
+    expect(tags.albumSortOrder).toBe('Album');
+    expect(tags.TSO2).toBe('VA');
+    expect(tags.TSOC).toBe('Comp');
+  });
+
   it('uses ffmpeg for non-MP3 files without thumbnail', async () => {
     const proc = makeFakeProc();
     spawnMock.mockReturnValueOnce(proc);

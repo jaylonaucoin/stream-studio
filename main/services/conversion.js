@@ -335,7 +335,10 @@ async function convert(url, options = {}) {
 
   // Build output template
   let outputTemplate;
-  if (playlistMode === 'full') {
+  const isPlaylistDownload =
+    playlistMode === 'full' ||
+    (playlistMode === 'selected' && selectedVideos && selectedVideos.length > 0);
+  if (isPlaylistDownload) {
     if (fileExtension) {
       outputTemplate = path.join(outputFolder, '%(playlist_title)s', `%(title)s.${fileExtension}`);
     } else {
@@ -516,6 +519,19 @@ async function convert(url, options = {}) {
             return;
           }
 
+          if (isPlaylistDownload) {
+            const result = await handlePlaylistResult(
+              outputFolder,
+              sanitizedUrl,
+              mode,
+              format,
+              fileExtension,
+              customMetadata
+            );
+            resolve(result);
+            return;
+          }
+
           // Handle single file
           const result = await handleSingleFileResult(
             outputFolder,
@@ -601,17 +617,21 @@ async function handleManualSegments(
     }
 
     // Build segment metadata
+    const albumMeta = customMetadata?.segmentMetadata?.albumMetadata || {};
+    const perSeg = customMetadata?.segmentMetadata?.perSegmentMetadata?.[i] || {};
     const segmentMetadata = {
+      ...albumMeta,
       title: segmentTitle,
       artist: useSharedArtist
-        ? customMetadata?.segmentMetadata?.albumMetadata?.artist || ''
-        : segment.artist || '',
+        ? albumMeta.artist || ''
+        : perSeg.artist || segment.artist || '',
       album: albumName,
-      albumArtist: customMetadata?.segmentMetadata?.albumMetadata?.albumArtist || '',
-      genre: customMetadata?.segmentMetadata?.albumMetadata?.genre || '',
-      year: customMetadata?.segmentMetadata?.albumMetadata?.year || '',
+      albumArtist: albumMeta.albumArtist || '',
+      genre: albumMeta.genre || '',
+      year: albumMeta.year || '',
       trackNumber: (i + 1).toString(),
       totalTracks: totalSegments.toString(),
+      lyrics: perSeg.lyrics || albumMeta.lyrics || '',
     };
 
     // Split the segment
@@ -669,6 +689,152 @@ async function handleManualSegments(
     segmentFolder,
     segmentFolderName: sanitizedAlbumName,
     segmentFiles: createdFiles,
+  };
+}
+
+function getPlaylistAlbumName(customMetadata) {
+  if (!customMetadata || customMetadata.type !== 'playlist') return '';
+  if (customMetadata.mode === 'bulk') {
+    return customMetadata.bulkMetadata?.album || '';
+  }
+  if (customMetadata.mode === 'individual') {
+    return customMetadata.perFileMetadata?.[0]?.album || '';
+  }
+  return customMetadata.playlistSharedMetadata?.album || '';
+}
+
+function listPlaylistMediaFiles(playlistFolder, mode, format, fileExtension) {
+  const expectedExtension = fileExtension || (mode === 'audio' ? 'mp3' : 'mp4');
+  return fs
+    .readdirSync(playlistFolder)
+    .filter((f) => {
+      if (format === 'best') {
+        const possibleExtensions =
+          mode === 'audio'
+            ? ['.mp3', '.m4a', '.webm', '.opus', '.ogg']
+            : ['.mp4', '.webm', '.mkv', '.mov'];
+        return possibleExtensions.some((ext) => f.toLowerCase().endsWith(ext));
+      }
+      return f.toLowerCase().endsWith(`.${expectedExtension}`);
+    })
+    .map((f) => {
+      const filePath = path.join(playlistFolder, f);
+      const stats = fs.statSync(filePath);
+      return {
+        fileName: f,
+        filePath,
+        mtime: stats.mtime.getTime(),
+      };
+    })
+    .sort((a, b) => a.mtime - b.mtime);
+}
+
+/**
+ * Handle playlist download result: locate folder, apply tags, record history.
+ */
+async function handlePlaylistResult(
+  outputFolder,
+  url,
+  mode,
+  format,
+  fileExtension,
+  customMetadata
+) {
+  const entries = fs.readdirSync(outputFolder, { withFileTypes: true });
+  const directories = entries
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => ({
+      name: entry.name,
+      path: path.join(outputFolder, entry.name),
+      time: fs.statSync(path.join(outputFolder, entry.name)).mtime.getTime(),
+    }))
+    .sort((a, b) => b.time - a.time);
+
+  if (directories.length === 0) {
+    throw new Error('Playlist folder not found');
+  }
+
+  let playlistFolder = directories[0].path;
+  let playlistFolderName = directories[0].name;
+  const albumNameRaw = getPlaylistAlbumName(customMetadata);
+  const albumName = albumNameRaw ? sanitizeFolderName(albumNameRaw) : '';
+
+  if (albumName && albumName !== playlistFolderName) {
+    try {
+      const newPlaylistFolder = path.join(outputFolder, albumName);
+      if (!fs.existsSync(newPlaylistFolder)) {
+        fs.renameSync(playlistFolder, newPlaylistFolder);
+        playlistFolder = newPlaylistFolder;
+        playlistFolderName = albumName;
+      } else {
+        playlistFolder = newPlaylistFolder;
+        playlistFolderName = albumName;
+      }
+    } catch (renameError) {
+      console.warn('Failed to rename playlist folder to album name:', renameError);
+    }
+  }
+
+  const playlistFiles = listPlaylistMediaFiles(playlistFolder, mode, format, fileExtension);
+  if (playlistFiles.length === 0) {
+    throw new Error('Playlist files not found');
+  }
+
+  if (customMetadata && customMetadata.type === 'playlist') {
+    try {
+      if (customMetadata.mode === 'bulk' && customMetadata.bulkMetadata) {
+        const totalTracks = customMetadata.totalTracks || playlistFiles.length;
+        for (let i = 0; i < playlistFiles.length; i++) {
+          const file = playlistFiles[i];
+          const metadata = {
+            ...customMetadata.bulkMetadata,
+            trackNumber: (i + 1).toString(),
+            totalTracks: totalTracks.toString(),
+          };
+          await applyMetadataToFile(file.filePath, metadata, customMetadata.thumbnail);
+        }
+      } else if (customMetadata.mode === 'individual' && customMetadata.perFileMetadata) {
+        for (
+          let i = 0;
+          i < playlistFiles.length && i < customMetadata.perFileMetadata.length;
+          i++
+        ) {
+          const file = playlistFiles[i];
+          const metadata = customMetadata.perFileMetadata[i];
+          await applyMetadataToFile(file.filePath, metadata, customMetadata.thumbnail);
+        }
+      }
+    } catch (metaError) {
+      console.warn('Failed to apply playlist metadata:', metaError);
+    }
+  }
+
+  addToHistory({
+    url,
+    fileName: `${playlistFolderName} (${playlistFiles.length} files)`,
+    filePath: playlistFolder,
+    format,
+    mode,
+    isPlaylist: true,
+    playlistFiles: playlistFiles.map((f) => ({
+      fileName: f.fileName,
+      filePath: f.filePath,
+    })),
+    playlistFolderName,
+  });
+
+  showNotification(
+    'Playlist Download Complete',
+    `${playlistFiles.length} files downloaded to ${playlistFolderName}`
+  );
+
+  return {
+    success: true,
+    isPlaylist: true,
+    playlistFolder,
+    playlistFolderName,
+    files: playlistFiles,
+    fileCount: playlistFiles.length,
   };
 }
 

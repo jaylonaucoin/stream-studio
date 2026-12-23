@@ -21,6 +21,16 @@ export function pickAlbumSharedFields(full) {
     language: full.language ?? '',
     copyright: full.copyright ?? '',
     bpm: full.bpm ?? '',
+    compilation: Boolean(full.compilation),
+    discNumber: full.discNumber ?? '',
+    totalDiscs: full.totalDiscs ?? '',
+    grouping: full.grouping ?? '',
+    lyrics: full.lyrics ?? '',
+    sortTitle: full.sortTitle ?? '',
+    sortArtist: full.sortArtist ?? '',
+    sortAlbum: full.sortAlbum ?? '',
+    sortAlbumArtist: full.sortAlbumArtist ?? '',
+    sortComposer: full.sortComposer ?? '',
   };
 }
 

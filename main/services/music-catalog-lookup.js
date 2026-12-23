@@ -25,6 +25,16 @@ function emptyMetadata() {
     language: '',
     copyright: '',
     bpm: '',
+    compilation: false,
+    discNumber: '',
+    totalDiscs: '',
+    grouping: '',
+    lyrics: '',
+    sortTitle: '',
+    sortArtist: '',
+    sortAlbum: '',
+    sortAlbumArtist: '',
+    sortComposer: '',
   };
 }
 

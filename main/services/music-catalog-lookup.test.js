@@ -51,10 +51,24 @@ describe('music-catalog-lookup', () => {
         'language',
         'copyright',
         'bpm',
+        'compilation',
+        'discNumber',
+        'totalDiscs',
+        'grouping',
+        'lyrics',
+        'sortTitle',
+        'sortArtist',
+        'sortAlbum',
+        'sortAlbumArtist',
+        'sortComposer',
       ];
       expect(Object.keys(meta)).toEqual(expectedKeys);
       for (const key of expectedKeys) {
-        expect(meta[key]).toBe('');
+        if (key === 'compilation') {
+          expect(meta[key]).toBe(false);
+        } else {
+          expect(meta[key]).toBe('');
+        }
       }
     });
   });

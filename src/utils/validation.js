@@ -35,6 +35,14 @@ export function validateMetadata(meta) {
     }
   }
 
+  if (meta.discNumber && meta.totalDiscs) {
+    const discNum = parseInt(meta.discNumber, 10);
+    const totalDiscs = parseInt(meta.totalDiscs, 10);
+    if (!isNaN(discNum) && !isNaN(totalDiscs) && discNum > totalDiscs) {
+      errors.discNumber = `Disc number cannot exceed total discs (${totalDiscs})`;
+    }
+  }
+
   return errors;
 }
 

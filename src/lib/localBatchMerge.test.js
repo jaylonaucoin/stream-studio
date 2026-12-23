@@ -15,6 +15,18 @@ describe('patchForStrategy', () => {
     expect(patchForStrategy({ a: '', b: 'ok' }, 'merge')).toEqual({ b: 'ok' });
   });
 
+  it('merge writes compilation only when enabled', () => {
+    expect(patchForStrategy({ compilation: false, album: 'A' }, 'merge')).toEqual({ album: 'A' });
+    expect(patchForStrategy({ compilation: true }, 'merge')).toEqual({ compilation: true });
+  });
+
+  it('replace keeps compilation boolean', () => {
+    expect(patchForStrategy({ compilation: false, album: null }, 'replace')).toEqual({
+      compilation: false,
+      album: '',
+    });
+  });
+
   it('merge skips null, undefined, and whitespace-only values', () => {
     expect(patchForStrategy({ a: null, b: undefined, c: '  ', d: 'ok' }, 'merge')).toEqual({
       d: 'ok',
@@ -34,6 +46,21 @@ describe('patchSharedOnly', () => {
     );
     expect(out).not.toHaveProperty('title');
     expect(out.album).toBe('Al');
+  });
+
+  it('strips per-file lyrics, disc, and sort fields', () => {
+    const out = patchSharedOnly(
+      {
+        album: 'Al',
+        lyrics: 'Hello',
+        discNumber: '1',
+        sortTitle: 'Al',
+        sortArtist: 'Band',
+        grouping: 'Live',
+      },
+      'merge'
+    );
+    expect(out).toEqual({ album: 'Al', grouping: 'Live' });
   });
 
   it('applies replace strategy after stripping shared fields', () => {
@@ -162,8 +189,49 @@ describe('buildPerFilePatchesMap', () => {
 
   it('replace passes through title/artist/track as strings', () => {
     const m = buildPerFilePatchesMap(rows, set, 'replace');
-    expect(m['/x.flac']).toEqual({ title: '  ', artist: 'A', trackNumber: '2' });
-    expect(m['/y.flac']).toEqual({ title: 'T', artist: '', trackNumber: '' });
+    expect(m['/x.flac']).toEqual({
+      title: '  ',
+      artist: 'A',
+      trackNumber: '2',
+      discNumber: '',
+      lyrics: '',
+      sortTitle: '',
+      sortArtist: '',
+    });
+    expect(m['/y.flac']).toEqual({
+      title: 'T',
+      artist: '',
+      trackNumber: '',
+      discNumber: '',
+      lyrics: '',
+      sortTitle: '',
+      sortArtist: '',
+    });
+  });
+
+  it('merge includes per-file lyrics and disc when present', () => {
+    const r = [
+      {
+        path: '/z.flac',
+        title: 'T',
+        artist: 'A',
+        trackNumber: '1',
+        discNumber: '2',
+        lyrics: 'Line',
+        sortTitle: 'T',
+        sortArtist: 'A',
+      },
+    ];
+    const m = buildPerFilePatchesMap(r, new Set(['/z.flac']), 'merge');
+    expect(m['/z.flac']).toEqual({
+      title: 'T',
+      artist: 'A',
+      trackNumber: '1',
+      discNumber: '2',
+      lyrics: 'Line',
+      sortTitle: 'T',
+      sortArtist: 'A',
+    });
   });
 
   it('skips rows not in targetPathSet', () => {

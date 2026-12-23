@@ -25,6 +25,12 @@ describe('validateMetadata', () => {
     );
   });
 
+  it('flags disc number above total discs', () => {
+    expect(validateMetadata({ discNumber: '3', totalDiscs: '2' }).discNumber).toContain(
+      'cannot exceed'
+    );
+  });
+
   it('flags invalid bpm', () => {
     expect(validateMetadata({ bpm: '0' }).bpm).toBeDefined();
     expect(validateMetadata({ bpm: '400' }).bpm).toBeDefined();

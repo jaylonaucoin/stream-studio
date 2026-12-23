@@ -2,6 +2,8 @@ import {
   Box,
   TextField,
   FormControl,
+  FormControlLabel,
+  Checkbox,
   InputLabel,
   Select,
   MenuItem,
@@ -18,6 +20,8 @@ export function MetadataFormFields({
   totalTracksDisplay = null,
   hideTitle = false,
   hideArtist = false,
+  hideLyrics = false,
+  hidePerFileSort = false,
   /** When set, render only a subsection for batch library UI */
   renderSection = 'full',
 }) {
@@ -68,6 +72,55 @@ export function MetadataFormFields({
             error={!!errors.albumArtist}
             helperText={errors.albumArtist}
           />
+          <FormControlLabel
+            sx={{ mt: 1, alignItems: 'flex-start' }}
+            control={
+              <Checkbox
+                checked={Boolean(metadata.compilation)}
+                onChange={(e) => {
+                  const checked = e.target.checked;
+                  onChange('compilation', checked);
+                  if (checked && !(metadata.albumArtist || '').trim()) {
+                    onChange('albumArtist', 'Various Artists');
+                  }
+                }}
+                slotProps={{
+                  input: {
+                    'aria-label': 'Album is a compilation of songs by various artists',
+                  },
+                }}
+              />
+            }
+            label={
+              <Box>
+                <Typography variant="body2">
+                  Album is a compilation of songs by various artists
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  Apple Music and iTunes group these tracks under Compilations. Keep Album Artist
+                  as Various Artists, and set each track Artist separately.
+                </Typography>
+              </Box>
+            }
+          />
+          <Box sx={{ display: 'flex', gap: 2, mt: 2 }}>
+            <TextField
+              fullWidth
+              label="Disc Number"
+              value={metadata.discNumber || ''}
+              onChange={(e) => onChange('discNumber', e.target.value)}
+              type="number"
+              error={!!errors.discNumber}
+              helperText={errors.discNumber}
+            />
+            <TextField
+              fullWidth
+              label="Total Discs"
+              value={metadata.totalDiscs || ''}
+              onChange={(e) => onChange('totalDiscs', e.target.value)}
+              type="number"
+            />
+          </Box>
           <Box sx={{ display: 'flex', gap: 2, mt: 2 }}>
             <FormControl fullWidth>
               <InputLabel>Genre</InputLabel>
@@ -145,6 +198,62 @@ export function MetadataFormFields({
             margin="normal"
             error={!!errors.composer}
             helperText={errors.composer}
+          />
+          <TextField
+            fullWidth
+            label="Grouping"
+            value={metadata.grouping || ''}
+            onChange={(e) => onChange('grouping', e.target.value)}
+            margin="normal"
+            helperText="iTunes Grouping field, used to cluster related tracks"
+          />
+          {!hideLyrics && (
+            <TextField
+              fullWidth
+              label="Lyrics"
+              value={metadata.lyrics || ''}
+              onChange={(e) => onChange('lyrics', e.target.value)}
+              margin="normal"
+              multiline
+              rows={4}
+            />
+          )}
+          {!hidePerFileSort && (
+            <Box sx={{ display: 'flex', gap: 2, mt: 2 }}>
+              <TextField
+                fullWidth
+                label="Sort Title"
+                value={metadata.sortTitle || ''}
+                onChange={(e) => onChange('sortTitle', e.target.value)}
+              />
+              <TextField
+                fullWidth
+                label="Sort Artist"
+                value={metadata.sortArtist || ''}
+                onChange={(e) => onChange('sortArtist', e.target.value)}
+              />
+            </Box>
+          )}
+          <Box sx={{ display: 'flex', gap: 2, mt: 2 }}>
+            <TextField
+              fullWidth
+              label="Sort Album"
+              value={metadata.sortAlbum || ''}
+              onChange={(e) => onChange('sortAlbum', e.target.value)}
+            />
+            <TextField
+              fullWidth
+              label="Sort Album Artist"
+              value={metadata.sortAlbumArtist || ''}
+              onChange={(e) => onChange('sortAlbumArtist', e.target.value)}
+            />
+          </Box>
+          <TextField
+            fullWidth
+            label="Sort Composer"
+            value={metadata.sortComposer || ''}
+            onChange={(e) => onChange('sortComposer', e.target.value)}
+            margin="normal"
           />
           <TextField
             fullWidth

@@ -165,6 +165,10 @@ function MetadataEditor({
               title: fileMeta.title || '',
               artist: fileMeta.artist || '',
               trackNumber: fileMeta.trackNumber || '',
+              lyrics: fileMeta.lyrics || '',
+              discNumber: fileMeta.discNumber || '',
+              sortTitle: fileMeta.sortTitle || '',
+              sortArtist: fileMeta.sortArtist || '',
             }));
             setPerFileMetadata(perFile);
           }
@@ -203,21 +207,13 @@ function MetadataEditor({
       // Prefer artist field over uploader (artist is more accurate for music)
       const artist = videoInfo.artist || videoInfo.uploader || '';
       setMetadata({
+        ...DEFAULT_METADATA,
         title: videoInfo.title || '',
         artist: artist,
-        album: '', // Single videos typically don't have an album
+        album: '',
         albumArtist: artist,
-        genre: '',
         year: videoInfo.uploadDate ? videoInfo.uploadDate.substring(0, 4) : currentYear.toString(),
-        trackNumber: '',
-        totalTracks: '',
-        composer: '',
-        publisher: '',
-        comment: '',
         description: videoInfo.description || '',
-        language: '',
-        copyright: '',
-        bpm: '',
       });
       setThumbnailUrl(getFirstThumbnailUrl(videoInfo.thumbnail));
       setCustomThumbnail(null);
@@ -239,23 +235,15 @@ function MetadataEditor({
       // Set metadata prioritizing playlist info (album metadata)
       // Title is left empty for bulk mode since each track will have its own title
       setMetadata({
-        title: '', // Empty for bulk mode - each track gets its own title
-        artist: artist, // Use actual artist name, not "Release - Topic"
-        album: playlistInfo?.playlistTitle || '', // Album name (playlist title)
-        albumArtist: artist, // Album artist (same as artist for consistency)
-        genre: '',
+        ...DEFAULT_METADATA,
+        title: '',
+        artist: artist,
+        album: playlistInfo?.playlistTitle || '',
+        albumArtist: artist,
         year: videoInfo?.uploadDate ? videoInfo.uploadDate.substring(0, 4) : currentYear.toString(),
-        trackNumber: '',
-        totalTracks: '',
-        composer: '',
-        publisher: '',
-        comment: '',
         description: playlistInfo?.playlistTitle
           ? `Playlist: ${playlistInfo.playlistTitle}`
           : videoInfo?.description || '',
-        language: '',
-        copyright: '',
-        bpm: '',
       });
       // Always try to set thumbnail from playlist first video, fallback to videoInfo
       const thumbnailToUse =
@@ -285,20 +273,13 @@ function MetadataEditor({
 
       if (!skipNextYoutubePlaylistInitRef.current) {
         setPlaylistSharedMetadata({
+          ...DEFAULT_PLAYLIST_SHARED_METADATA,
           artist: sharedArtist,
           album: playlistInfo.playlistTitle || '',
           albumArtist: sharedArtist,
-          genre: '',
           year: videoInfo?.uploadDate
             ? videoInfo.uploadDate.substring(0, 4)
             : currentYear.toString(),
-          composer: '',
-          publisher: '',
-          comment: '',
-          description: '',
-          language: '',
-          copyright: '',
-          bpm: '',
         });
       } else {
         skipNextYoutubePlaylistInitRef.current = false;
@@ -312,6 +293,10 @@ function MetadataEditor({
           title: video.title || '',
           artist: video.artist || sharedArtist,
           trackNumber: (index + 1).toString(),
+          lyrics: '',
+          discNumber: '',
+          sortTitle: '',
+          sortArtist: '',
         }));
       });
       setUseSharedArtist(true);
@@ -439,6 +424,10 @@ function MetadataEditor({
           title: video.title || '',
           artist: baseArtist,
           trackNumber: String(i + 1),
+          lyrics: '',
+          discNumber: '',
+          sortTitle: '',
+          sortArtist: '',
         };
         if (i >= k) return row;
         const t = tracks[i];
@@ -550,6 +539,10 @@ function MetadataEditor({
           artist: useSharedArtist ? playlistSharedMetadata.artist : fileMeta.artist || '',
           trackNumber: fileMeta.trackNumber || (index + 1).toString(),
           totalTracks: totalTracks.toString(),
+          lyrics: fileMeta.lyrics || '',
+          discNumber: fileMeta.discNumber || playlistSharedMetadata.discNumber || '',
+          sortTitle: fileMeta.sortTitle || '',
+          sortArtist: fileMeta.sortArtist || '',
         }));
 
         metadataToSave = {
@@ -574,6 +567,7 @@ function MetadataEditor({
           : seg.artist || '',
         trackNumber: (index + 1).toString(),
         totalTracks: segmentMetadata.perSegmentMetadata.length.toString(),
+        lyrics: seg.lyrics || '',
       }));
 
       metadataToSave = {
@@ -784,6 +778,53 @@ function MetadataEditor({
           onChange={(e) => handlePlaylistSharedMetadataChange('albumArtist', e.target.value)}
           margin="normal"
         />
+        <FormControlLabel
+          sx={{ mt: 1, alignItems: 'flex-start' }}
+          control={
+            <Switch
+              checked={Boolean(playlistSharedMetadata.compilation)}
+              onChange={(e) => {
+                const checked = e.target.checked;
+                handlePlaylistSharedMetadataChange('compilation', checked);
+                if (checked && !(playlistSharedMetadata.albumArtist || '').trim()) {
+                  handlePlaylistSharedMetadataChange('albumArtist', 'Various Artists');
+                }
+              }}
+              slotProps={{
+                input: {
+                  'aria-label': 'Album is a compilation of songs by various artists',
+                },
+              }}
+            />
+          }
+          label={
+            <Box>
+              <Typography variant="body2">
+                Album is a compilation of songs by various artists
+              </Typography>
+              <Typography variant="caption" color="text.secondary">
+                Turn off shared artist so each track can keep its own Artist. Album Artist should
+                stay Various Artists.
+              </Typography>
+            </Box>
+          }
+        />
+        <Box sx={{ display: 'flex', gap: 2, mt: 2 }}>
+          <TextField
+            fullWidth
+            label="Disc Number"
+            value={playlistSharedMetadata.discNumber || ''}
+            onChange={(e) => handlePlaylistSharedMetadataChange('discNumber', e.target.value)}
+            type="number"
+          />
+          <TextField
+            fullWidth
+            label="Total Discs"
+            value={playlistSharedMetadata.totalDiscs || ''}
+            onChange={(e) => handlePlaylistSharedMetadataChange('totalDiscs', e.target.value)}
+            type="number"
+          />
+        </Box>
         <Box sx={{ display: 'flex', gap: 2, mt: 2 }}>
           <FormControl fullWidth>
             <InputLabel>Genre</InputLabel>
@@ -815,6 +856,34 @@ function MetadataEditor({
           label="Composer"
           value={playlistSharedMetadata.composer}
           onChange={(e) => handlePlaylistSharedMetadataChange('composer', e.target.value)}
+          margin="normal"
+        />
+        <TextField
+          fullWidth
+          label="Grouping"
+          value={playlistSharedMetadata.grouping || ''}
+          onChange={(e) => handlePlaylistSharedMetadataChange('grouping', e.target.value)}
+          margin="normal"
+        />
+        <Box sx={{ display: 'flex', gap: 2, mt: 2 }}>
+          <TextField
+            fullWidth
+            label="Sort Album"
+            value={playlistSharedMetadata.sortAlbum || ''}
+            onChange={(e) => handlePlaylistSharedMetadataChange('sortAlbum', e.target.value)}
+          />
+          <TextField
+            fullWidth
+            label="Sort Album Artist"
+            value={playlistSharedMetadata.sortAlbumArtist || ''}
+            onChange={(e) => handlePlaylistSharedMetadataChange('sortAlbumArtist', e.target.value)}
+          />
+        </Box>
+        <TextField
+          fullWidth
+          label="Sort Composer"
+          value={playlistSharedMetadata.sortComposer || ''}
+          onChange={(e) => handlePlaylistSharedMetadataChange('sortComposer', e.target.value)}
           margin="normal"
         />
         <TextField

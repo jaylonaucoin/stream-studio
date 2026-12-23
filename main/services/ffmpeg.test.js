@@ -127,6 +127,30 @@ describe('buildMetadataArgs', () => {
     const args = buildMetadataArgs({ trackNumber: '5', totalTracks: '12' });
     expect(args).toContain('track=5/12');
   });
+
+  it('writes compilation, lyrics, disc, grouping, and sort tags', () => {
+    const args = buildMetadataArgs({
+      compilation: true,
+      lyrics: 'Hello',
+      discNumber: '1',
+      totalDiscs: '2',
+      grouping: 'Live',
+      sortTitle: 'Song',
+      sortArtist: 'Artist',
+      sortAlbum: 'Album',
+      sortAlbumArtist: 'VA',
+      sortComposer: 'Comp',
+    });
+    expect(args).toContain('compilation=1');
+    expect(args).toContain('lyrics=Hello');
+    expect(args).toContain('disc=1/2');
+    expect(args).toContain('grouping=Live');
+    expect(args).toContain('sort_name=Song');
+    expect(args).toContain('sort_artist=Artist');
+    expect(args).toContain('sort_album=Album');
+    expect(args).toContain('sort_album_artist=VA');
+    expect(args).toContain('sort_composer=Comp');
+  });
 });
 
 describe('getFfmpegUnavailableError', () => {

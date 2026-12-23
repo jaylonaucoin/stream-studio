@@ -57,6 +57,14 @@ describe('LocalLibraryBatchView', () => {
     await waitFor(() => {
       expect(screen.getByDisplayValue('Track One')).toBeInTheDocument();
     });
-    expect(emptySharedMetadata()).toMatchObject({ title: '', language: 'eng' });
+    expect(emptySharedMetadata()).toMatchObject({
+      title: '',
+      language: 'eng',
+      compilation: false,
+      lyrics: '',
+    });
+    expect(
+      screen.getByRole('checkbox', { name: /compilation of songs by various artists/i })
+    ).toBeInTheDocument();
   });
 });

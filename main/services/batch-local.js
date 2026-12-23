@@ -33,6 +33,16 @@ const METADATA_KEYS = [
   'language',
   'bpm',
   'copyright',
+  'compilation',
+  'discNumber',
+  'totalDiscs',
+  'grouping',
+  'lyrics',
+  'sortTitle',
+  'sortArtist',
+  'sortAlbum',
+  'sortAlbumArtist',
+  'sortComposer',
 ];
 
 let batchJobCancelled = false;
@@ -155,6 +165,14 @@ async function readAudioMetadata(filePath) {
 
   const trackNo = c.track?.no != null ? String(c.track.no) : '';
   const trackOf = c.track?.of != null ? String(c.track.of) : '';
+  const discNo = c.disk?.no != null ? String(c.disk.no) : '';
+  const discOf = c.disk?.of != null ? String(c.disk.of) : '';
+  const lyricsText = Array.isArray(c.lyrics)
+    ? c.lyrics
+        .map((entry) => (entry && typeof entry === 'object' ? entry.text || '' : String(entry || '')))
+        .filter(Boolean)
+        .join('\n')
+    : '';
 
   const metadata = {
     title: c.title || '',
@@ -166,12 +184,27 @@ async function readAudioMetadata(filePath) {
     trackNumber: trackNo,
     totalTracks: trackOf,
     composer: joinArtists(c.composer),
-    publisher: '',
-    comment: '',
+    publisher: joinArtists(c.publisher),
+    comment: Array.isArray(c.comment)
+      ? c.comment
+          .map((entry) => (entry && typeof entry === 'object' ? entry.text || '' : String(entry || '')))
+          .filter(Boolean)
+          .join('\n')
+      : '',
     description: '',
     language: c.language || 'eng',
     bpm: c.bpm != null ? String(c.bpm) : '',
     copyright: c.copyright || '',
+    compilation: Boolean(c.compilation),
+    discNumber: discNo,
+    totalDiscs: discOf,
+    grouping: c.grouping || '',
+    lyrics: lyricsText,
+    sortTitle: c.titlesort || '',
+    sortArtist: c.artistsort || '',
+    sortAlbum: c.albumsort || '',
+    sortAlbumArtist: c.albumartistsort || '',
+    sortComposer: c.composersort || '',
   };
 
   return {
